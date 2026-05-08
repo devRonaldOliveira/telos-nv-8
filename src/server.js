@@ -1,14 +1,14 @@
 const express = require('express');
 
-require('./config/dataBase'); // Conecta ao banco de dados
+require('./config/dataBase'); 
 
 const { PORT } = require('./config/env');
 
-const routes = require('./routes'); // Importa automaticamente o index.js da pasta
+const routes = require('./routes'); 
 
 const app = express();
 
-app.use(express.json()); // Essencial para ler o Body das requisições
+app.use(express.json()); 
 app.use(routes);
 
 app.listen(3000, () => {
