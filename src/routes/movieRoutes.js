@@ -1,11 +1,14 @@
 const { Router } = require('express');
+
 const movieController = require('../controllers/movieControllers.js');
+
+const { verifyAuthentication } = require('../middles/verifyAuthentication.js');
 
 const routes = Router();
 
-routes.get('/movies', movieController.index);
-routes.post('/movies', movieController.store);
-routes.put('/movies/:id', movieController.update); 
-routes.delete('/movies/:id', movieController.delete); 
+routes.get('/', movieController.index);
+routes.post('/',verifyAuthentication, movieController.store);
+routes.put('/:id', movieController.update); 
+routes.delete('/:id', movieController.delete); 
 
 module.exports = routes;

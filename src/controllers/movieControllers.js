@@ -1,67 +1,81 @@
-let movies = []; 
+const MovieModel = require('../model/movie.model');
 
 module.exports = {
-    index(req, res) {
-        return res.json(movies);
-    },
-
-   store(req, res) {
-    const { title, description, year, genres, image, video } = req.body;
-
-    if (!title || !description || !year || !genres || !image || !video) {
-        return res.status(400).json({ 
-            error: "Preencha todos os campos: title, description, year, genres, image e video." 
-        });
-    }
-
-    const newMovie = { 
-        id: Date.now().toString(),
-        title, 
-        description, 
-        year, 
-        genres, 
-        image, 
-        video 
-    };
-
-    movies.push(newMovie);
-    return res.status(201).json(newMovie);
-},
-
-    update(req, res) {
-        const { id } = req.params;
-        const { title, description, year, genres, image, video } = req.body;
-
-        const movieIndex = movies.findIndex(m => m.id === id);
-
-        if (movieIndex < 0) {
-            return res.status(404).json({ error: "Filme não encontrado" });
+    async index(req, res) {
+        try {
+            const movies = await MovieModel.find();
+            return res.json(movies);
+        } catch (err) {
+            return res.status(400).json({ error: "@movies/index", message: err.message });
         }
-
-        const updatedMovie = {
-            id,
-            title,
-            description,
-            year,
-            genres,
-            image,
-            video
-        };
-
-        movies[movieIndex] = updatedMovie;
-
-        return res.json(updatedMovie);
     },
 
-    delete(req, res) {
-      const { id } = req.params;
-      const movieIndex = movies.findIndex(m => m.id === id);
+    async store(req, res) {
+        try {
+            const { title, description, year, genres, image, video } = req.body;
 
-      if (movieIndex < 0) {
-        return res.status(404).json({ error: "Filme não encontrado para exclusão." });
+            const newMovie = await MovieModel.create({
+                title,
+                description,
+                year,
+                genres,
+                image,
+                video
+            });
+
+            return res.status(201).json(newMovie);
+        } catch (err) {
+            return res.status(400).json({ 
+                error: "@movies/store", 
+                message: "Preencha todos os campos obrigatórios." 
+            });
+        }
+    },
+
+    async getById(req, res) {
+        try {
+            const { id } = req.params;
+            const movie = await MovieModel.findById(id);
+
+            if (!movie) {
+                return res.status(404).json({ error: "Filme não encontrado" });
+            }
+
+            return res.json(movie);
+        } catch (err) {
+            return res.status(400).json({ error: "@movies/getById", message: "ID inválido" });
+        }
+    },
+
+    async update(req, res) {
+        try {
+            const { id } = req.params;
+            const data = req.body;
+
+            const updatedMovie = await MovieModel.findByIdAndUpdate(id, data, { new: true });
+
+            if (!updatedMovie) {
+                return res.status(404).json({ error: "Filme não encontrado para atualização" });
+            }
+
+            return res.json(updatedMovie);
+        } catch (err) {
+            return res.status(400).json({ error: "@movies/update", message: err.message });
+        }
+    },
+
+    async delete(req, res) {
+        try {
+            const { id } = req.params;
+            const deletedMovie = await MovieModel.findByIdAndDelete(id);
+
+            if (!deletedMovie) {
+                return res.status(404).json({ error: "Filme não encontrado para exclusão." });
+            }
+
+            return res.status(204).send();
+        } catch (err) {
+            return res.status(400).json({ error: "@movies/delete", message: "Erro ao excluir" });
+        }
     }
-
-    movies.splice(movieIndex, 1);
-    return res.status(204).send();
-}
 };

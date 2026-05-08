@@ -1,13 +1,16 @@
 const express = require('express');
-const movieRoutes = require('./routes/movieRoutes');
+
+require('./config/dataBase'); // Conecta ao banco de dados
+
+const { PORT } = require('./config/env');
+
+const routes = require('./routes'); // Importa automaticamente o index.js da pasta
 
 const app = express();
 
-app.use(express.json());
+app.use(express.json()); // Essencial para ler o Body das requisições
+app.use(routes);
 
-app.use(movieRoutes);
-
-const PORT = 3000;
-app.listen(PORT, () => {
-    console.log(`Servidor rodando na porta ${PORT}`);
+app.listen(3000, () => {
+  console.log("Servidor ativo em http://localhost:3000");
 });
