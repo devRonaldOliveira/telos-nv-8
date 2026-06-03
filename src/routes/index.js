@@ -1,13 +1,16 @@
-
 const { Router } = require('express');
-const movieRoutes = require('./movieRoutes'); 
-const userRoutes = require('./user.routes');   
-const authenticateRoutes = require('./authenticateRoutes');
 
+const authenticateRoutes = require('./authenticateRoutes');
+const taskRoutes = require('./task.routes');
+const userRoutes = require('./user.routes'); 
 const routes = Router();
 
-routes.use('/movies', movieRoutes);
+
+routes.use('/api/auth', authenticateRoutes);
+
+
+routes.use('/api/tasks', taskRoutes);
+
 routes.use('/users', userRoutes);
-routes.use('/authenticate', authenticateRoutes);
 
 module.exports = routes;

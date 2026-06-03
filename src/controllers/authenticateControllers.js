@@ -1,44 +1,71 @@
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { JWT_SECRET } = require('../config/env');
-const UserModel = require('../model/user.model');
-const { compareHash } = require('../utils/hashProvider.js');
+const User = require('../models/User'); 
 
-const login = async (req, res) => {
-    const { email, password } = req.body;
-
+module.exports = {
+  //  REGISTRO: Criar um novo user com password encriptografadoo
+  async register(req, res) {
     try {
-        const user = await UserModel.findOne({ email }).lean();
+      const { name, email, password } = req.body;
 
-        const loginErrorMessage = {
-            error: "@authenticate/login",
-            message: "Invalid email or password"
-        };
+      // REGRA: Verificar se o email já existe no banco
+      const userExists = await User.findOne({ email });
+      if (userExists) {
+        return res.status(400).json({ error: "Este e-mail já está cadastrado." });
+      }
 
-        if (!user) {
-            return res.status(401).json(loginErrorMessage);
-        }
+      // REGRA: Criptografar a senha usando o hash 
+      const hashedPassword = await bcrypt.hash(password, 10);
 
-        const isValidPassword = await compareHash(password, user.password);
+      const newUser = await User.create({
+        name,
+        email,
+        password: hashedPassword
+      });
 
-        if (!isValidPassword) {
-            return res.status(401).json(loginErrorMessage);
-        }
+      // Retorna sucesso sem mostrar a senha por segurança
+      return res.status(201).json({
+        message: "Usuário registrado com sucesso!",
+        user: { id: newUser._id, name: newUser.name, email: newUser.email }
+      });
 
-        const token = jwt.sign({}, JWT_SECRET, { 
-            subject: String(user._id), 
-            expiresIn: "1h" 
-        });
-
-        delete user.password;
-
-        return res.json({ user, token });
-
-    } catch (err) {
-        return res.status(500).json({ 
-            error: "@authenticate/login", 
-            message: "Internal server error" 
-        });
+    } catch (error) {
+      return res.status(500).json({ error: "Erro interno ao registrar o usuário." });
     }
-}
+  },
 
-module.exports = { login };
+  // LOGIN: Validar acesso e retornar o Token JWT
+  async login(req, res) {
+    try {
+      const { email, password } = req.body;
+
+      // REGRA: Buscar o usuário pelo e-mail
+      const user = await User.findOne({ email });
+      if (!user) {
+        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      }
+
+      // REGRA: Comparar a senha digitada com o hash salvo no banco
+      const passwordMatch = await bcrypt.compare(password, user.password);
+      if (!passwordMatch) {
+        return res.status(401).json({ error: "E-mail ou senha incorretos." });
+      }
+
+      // gerar o Token JWT assinado com o JWT_SECRET
+      const token = jwt.sign(
+        { id: user._id }, 
+        process.env.JWT_SECRET, 
+        { expiresIn: '1h' } 
+      );
+
+      // Retorna o Token e os dados básicos para o LocalStorage 
+      return res.json({
+        token,
+        user: { name: user.name, email: user.email }
+      });
+
+    } catch (error) {
+      return res.status(500).json({ error: "Erro interno ao realizar o login." });
+    }
+  }
+};
